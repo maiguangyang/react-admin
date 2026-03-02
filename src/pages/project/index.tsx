@@ -22,12 +22,12 @@ import { FC, useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import Meta from "antd/es/card/Meta";
 import ChatImComponent from "~@/components/ChatIm";
 import { useAntdAction } from "~@/hooks/useAntd";
 import { useTableList } from "~@/hooks/useTableList";
 import { GET_PROJECTS, TRIGGER_GPT_BUILD } from "./queries";
 import { IProject } from "./types";
+const { Meta } = Card;
 
 import "./styles.less";
 

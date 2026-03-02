@@ -1,10 +1,10 @@
-import { FC, memo, useEffect, useRef, useState } from 'react';
 import { Input, Spin } from 'antd';
+import { FC, memo, useEffect, useRef, useState } from 'react';
 
 import ChatIcon from '~@/assets/icon/chat_icon.png';
-import { useChatImStore } from './hooks';
-import { useGraphql } from '~@/hooks/useGraphql';
 import { useAntdAction } from '~@/hooks/useAntd';
+import { useGraphql } from '~@/hooks/useGraphql';
+import { useChatImStore } from './hooks';
 import { IChatImComponentProps } from './types';
 
 import styles from './index.module.less';
@@ -22,9 +22,11 @@ const ChatImIcon: FC = () => {
   );
 };
 
+import type { TextAreaRef } from 'antd/es/input/TextArea';
+
 // ChatImInput ...
 const ChatImInput: FC<IChatImComponentProps> = ({ id, callback }) => {
-  const textAreaRef = useRef<HTMLTextAreaElement | null>(null);
+  const textAreaRef = useRef<TextAreaRef | null>(null);
   const { handleIsActiveChange } = useChatImStore();
   const [value, setValue] = useState<string>('');
   const [isSubmit, setIsSubmit] = useState<boolean>(false);

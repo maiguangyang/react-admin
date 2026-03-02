@@ -2,7 +2,6 @@ import { Button, Form, Layout, Menu, MenuProps, Tabs } from "antd";
 import Sider from "antd/es/layout/Sider";
 import { Content } from "antd/es/layout/layout";
 import _ from "lodash";
-import { Tab } from "rc-tabs/lib/interface";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useGraphql } from "~@/hooks/useGraphql";
@@ -124,7 +123,7 @@ function FormData<TData, TVariables>(
   ];
 
   // tabItems ...
-  const tabItems: Tab[] = tableTemp.map((item, index) => {
+  const tabItems: any[] = tableTemp.map((item, index) => {
     return { key: String(index), label: item.label, children: item.children };
   });
 

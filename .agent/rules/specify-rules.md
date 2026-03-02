@@ -3,6 +3,7 @@
 Auto-generated from all feature plans. Last updated: 2026-03-02
 
 ## Active Technologies
+- TypeScript 5.9.x + React 19.x, Vite 7.x, Ant Design 6.x (upgraded), React Router DOM 7.x, Apollo Client 4.x, ESLint 10.x (upgraded) (001-upgrade-packages)
 
 - TypeScript, React 19 + Vite, `@apollo/client`, `antd` (v5), `@graphql-codegen/client-preset`, `react-router-dom` (v7) (001-refactor-architecture)
 
@@ -22,6 +23,7 @@ npm test && npm run lint
 TypeScript, React 19: Follow standard conventions
 
 ## Recent Changes
+- 001-upgrade-packages: Added TypeScript 5.9.x + React 19.x, Vite 7.x, Ant Design 6.x (upgraded), React Router DOM 7.x, Apollo Client 4.x, ESLint 10.x (upgraded)
 
 - 001-refactor-architecture: Added TypeScript, React 19 + Vite, `@apollo/client`, `antd` (v5), `@graphql-codegen/client-preset`, `react-router-dom` (v7)
 

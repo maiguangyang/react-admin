@@ -5,7 +5,6 @@
  */
 import { OperationVariables } from "@apollo/client/core";
 import { Form, Tabs } from "antd";
-import { Tab } from "rc-tabs/lib/interface";
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Project, QueryProjectArgs } from "~@/__generated__/graphql";
@@ -72,7 +71,7 @@ function FormData<TData, TVariables extends OperationVariables = OperationVariab
     onFinish,
   });
   // tabItems ...
-  const tabItems: Tab[] = formTemp.map((item, index) => {
+  const tabItems: any[] = formTemp.map((item, index) => {
     return { key: String(index), label: title, children: item };
   });
 
