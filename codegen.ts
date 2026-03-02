@@ -3,7 +3,7 @@ import Env from './src/env';
 
 const config: CodegenConfig = {
   schema: Env.baseUri,
-  documents: ['src/**/*.tsx'],
+  documents: ['src/**/*.tsx', 'apps/admin/src/**/*.tsx', 'apps/admin/src/**/*.graphql'],
   generates: {
     './src/__generated__/': {
       preset: 'client',

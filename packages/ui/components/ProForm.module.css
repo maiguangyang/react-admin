@@ -1,0 +1,8 @@
+.formWrapper {
+  padding: 24px;
+  background: var(--theme-bg, #ffffff);
+  border-radius: 8px;
+}
+.submitBtn {
+  width: 100%;
+}

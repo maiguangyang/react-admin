@@ -21,8 +21,13 @@
     "paths": {
       "~@/*": [
         "src/*"
+      ],
+      "@packages/*": [
+        "packages/*"
       ]
     },
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
     /* Linting */
     "strict": true,
     "noUnusedLocals": true,
@@ -31,7 +36,9 @@
     "noUncheckedSideEffectImports": true
   },
   "include": [
-    "src"
+    "src",
+    "packages",
+    "apps"
   ],
   "exclude": [
     "dist",

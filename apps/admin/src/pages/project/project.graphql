@@ -1,0 +1,26 @@
+query GetProjectList($page: Int, $pageSize: Int) {
+  projects(page: $page, pageSize: $pageSize) {
+    total
+    items {
+      id
+      name
+      status
+      createdAt
+      budget
+    }
+  }
+}
+
+mutation CreateProject($name: String!, $status: String!, $budget: Int) {
+  createProject(name: $name, status: $status, budget: $budget) {
+    id
+    name
+  }
+}
+
+mutation UpdateProject($id: ID!, $status: String!) {
+  updateProject(id: $id, status: $status) {
+    id
+    status
+  }
+}
