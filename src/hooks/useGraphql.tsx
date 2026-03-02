@@ -11,6 +11,10 @@ export const FormDefaultDataValue: IFormDefaultData = {
   state: true,
 };
 
+/** 
+ * @deprecated This hook dynamically constructs GraphQL strings which breaks type safety, prevents tooling, and tightly couples UI configuration to data fetching. 
+ * Please use @graphql-codegen to generate static hooks from .graphql files or gql tags instead via `useQuery` and `useMutation`.
+ */
 export const useGraphql = <TData, TVariables extends OperationVariables>(
   mode: string,
   columns?: string,

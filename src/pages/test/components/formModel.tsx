@@ -3,6 +3,7 @@
  * @Email: maiguangyang@163.com
  * @Date: 2025-11-11 07:55:57
  */
+import { OperationVariables } from "@apollo/client/core";
 import { Form, Tabs } from "antd";
 import { Tab } from "rc-tabs/lib/interface";
 import { useEffect } from "react";
@@ -17,8 +18,11 @@ import { IFormModelComponentProps } from "~@/types/useGraphql_hook_type";
 import { useAction } from "../hooks";
 import { GenerateFormTemp } from "./formTemp";
 
-export function FormData<TData, TVariables>(
-  props: IFormModelComponentProps<TData, TVariables>
+function FormData<TData, TVariables extends OperationVariables = OperationVariables>(
+  props: IFormModelComponentProps<
+    TData,
+    TVariables extends OperationVariables ? TVariables : OperationVariables
+  >
 ) {
   const { model, loading, disabled, onCallback } = props;
   const params = useParams();
@@ -29,14 +33,14 @@ export function FormData<TData, TVariables>(
 
   const [form] = Form.useForm();
 
-  const { onFinish } = useFormModel<TData, TVariables>({
+  const { onFinish } = useFormModel<TData, any>({
     model,
     loading,
     disabled,
     params,
     breadcrumb,
     navigate,
-    onCallback,
+    onCallback: onCallback as any, // Cast onCallback as any
   });
 
   // 获取详情

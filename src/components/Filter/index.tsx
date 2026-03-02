@@ -1,14 +1,13 @@
 import './index.less';
 
+import { Col, Radio, Row, Select } from 'antd';
 import { FC, useState } from 'react';
-import { Row, Col, Select, Radio } from 'antd';
 import { IFilterLayerProps } from './types';
-import { useTableListStore } from '~@/hooks/useTableList';
 
 const { Option } = Select;
 
-const FilterLayer: FC<IFilterLayerProps> = (props) => {
-  const { onSearchCallback } = useTableListStore();
+const FilterLayer: FC<IFilterLayerProps & { onSearchCallback?: (value: any, key: string) => void }> = (props) => {
+  const { onSearchCallback } = props;
 
   type sortsType = {
     label: string,
@@ -55,7 +54,7 @@ const FilterLayer: FC<IFilterLayerProps> = (props) => {
       <Col xs={20} sm={16} md={12} lg={8} xl={6} xxl={6}>
         <div className="filter-item flex align-center">
           <span className='title'>状态：</span>
-          <Select allowClear onChange={(value: number) => onSearchCallback(value, 'state')} placeholder='请选择状态'>
+          <Select allowClear onChange={(value: number) => onSearchCallback?.(value, 'state')} placeholder='请选择状态'>
             <Option value={1}>启用</Option>
             <Option value={2}>禁用</Option>
           </Select>
@@ -64,7 +63,7 @@ const FilterLayer: FC<IFilterLayerProps> = (props) => {
       <Col xs={20} sm={16} md={12} lg={8} xl={6} xxl={6}>
         <div className="filter-item flex align-center">
           <span className='title'>是否删除：</span>
-          <Select allowClear onChange={(value: number) => onSearchCallback(value, 'isDelete')} placeholder='请选择状态'>
+          <Select allowClear onChange={(value: number) => onSearchCallback?.(value, 'isDelete')} placeholder='请选择状态'>
             <Option value={1}>正常</Option>
             <Option value={2}>删除</Option>
           </Select>
@@ -98,5 +97,6 @@ const FilterLayer: FC<IFilterLayerProps> = (props) => {
 };
 
 export {
-  FilterLayer,
+    FilterLayer
 };
+

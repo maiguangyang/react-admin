@@ -3,11 +3,11 @@
  * @Email: maiguangyang@163.com
  * @Date: 2025-01-01 09:12:40
  */
-import { notification } from 'antd';
-import { ApolloLink, ApolloClient, InMemoryCache, HttpLink, CombinedGraphQLErrors, ServerError } from '@apollo/client';
+import { ApolloClient, ApolloLink, CombinedGraphQLErrors, HttpLink, InMemoryCache, ServerError } from '@apollo/client';
 import { ErrorLink } from '@apollo/client/link/error';
-import LocalStorage from '~@/utils/localStorage.cookie';
+import { notification } from 'antd';
 import Env from '~@/env';
+import LocalStorage from '~@/utils/localStorage.cookie';
 
 export const apolloClient = () => {
   const uri = Env.baseUri;
@@ -29,12 +29,15 @@ export const apolloClient = () => {
   const errorLink = new ErrorLink(({ error }) => {
     // ✅ GraphQL 层错误（resolver 抛出的）
     if (CombinedGraphQLErrors.is(error)) {
-      error.errors.forEach(({ message, path }) => {
-        if (message.includes('expired')) {
+      error.errors.forEach(({ message, path, extensions }) => {
+        const code = extensions?.code;
+
+        if (code === 'UNAUTHENTICATED' || message.includes('expired')) {
           LocalStorage.remove('Authorization');
+          // Normally we would redirect here, or let a higher level component detect the removed auth.
         }
 
-        if (message.includes('exist')) {
+        if (code === 'ALREADY_EXISTS' || message.includes('exist')) {
           notification.error({
             message: '',
             description: '该记录已存在',
@@ -52,6 +55,11 @@ export const apolloClient = () => {
 
     // ✅ 网络层错误（HTTP 层）
     else if (ServerError.is(error)) {
+      const statusCode = (error as any)?.statusCode;
+      if (statusCode === 401) {
+        LocalStorage.remove('Authorization');
+      }
+
       notification.error({
         message: '[Network error]',
         description: error.message,

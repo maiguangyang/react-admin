@@ -1,12 +1,13 @@
-import { FC } from 'react';
-import { Link } from 'react-router-dom';
 import { Space, Tooltip } from 'antd';
 import { ColumnType } from 'antd/lib/table/interface';
-import { Filter } from '~@/utils/filter';
-import { DeleteTableRowsWrapper, HelmetWrapper, TableWrapper } from '~@/services/table_service';
+import { FC, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Project } from '~@/__generated__/graphql';
+import { useGraphql } from '~@/hooks/useGraphql';
+import { useTableList } from '~@/hooks/useTableList';
+import { DeleteTableRowsWrapper, HelmetWrapper, TableWrapper } from '~@/services/table_service';
 import { IRowData } from '~@/types/table_service_type';
-import { TableListStoreProvider } from '~@/hooks/useTableList';
+import { Filter } from '~@/utils/filter';
 import { FilterWrapper } from './filter';
 import { useAction } from './hooks';
 
@@ -48,6 +49,36 @@ const ProjectPage: FC = () => {
       width: 200,
       render: (data: string) => Filter('formatDate', data),
     },
+  ];
+
+  const { state: tableState, setState: setTableState, actions: tableActions } = useTableList<Project>();
+  
+  const variables = { 
+    filter: tableState.filters as any, 
+    sort: tableState.sort, 
+    current_page: tableState.currentPage, 
+    per_page: tableState.perPage 
+  };
+  const fields = 'id \n name \n desc \n isDelete \n createdAt';
+
+  const [getList, { loading, data }] = useGraphql<any, any>(model, fields, variables).List();
+
+  useEffect(() => {
+    getList();
+  }, [tableState.currentPage, tableState.perPage, tableState.filters, tableState.sort]);
+
+  useEffect(() => {
+    if (data) {
+      setTableState(prev => ({ ...prev, data: data.data || [], total: data.total || 0, loading: false }));
+    }
+  }, [data]);
+
+  useEffect(() => {
+    setTableState(prev => ({ ...prev, loading }));
+  }, [loading]);
+
+  const viewColumns: ColumnType<IRowData<Project>>[] = [
+    ...columns,
     {
       title: '操作',
       dataIndex: 'action',
@@ -58,7 +89,7 @@ const ProjectPage: FC = () => {
           <Space size="middle">
             <Link to={row.id}>查看</Link>
             <Link to={`${row.id}/edit`} className="primary">修改</Link>
-            <DeleteTableRowsWrapper<Project> type='row' row={row} />
+            <DeleteTableRowsWrapper<Project> type='item' row={row} state={tableState} onDeleteStatusChangeCallback={() => getList()} />
           </Space>
         );
       },
@@ -66,13 +97,18 @@ const ProjectPage: FC = () => {
   ];
 
   return (
-    <TableListStoreProvider model={model} columns={(columns as unknown) as ColumnType<{}>[]}>
-      <HelmetWrapper title={title}>
-        <FilterWrapper />
-        <DeleteTableRowsWrapper<Project> type='list' />
-        <TableWrapper<Project> />
-      </HelmetWrapper>
-    </TableListStoreProvider>
+    <HelmetWrapper title={title}>
+      <FilterWrapper onSearch={tableActions.onSearch} />
+      <DeleteTableRowsWrapper<Project> type='list' state={tableState} model={model} onDeleteStatusChangeCallback={() => getList()} />
+      <TableWrapper<Project> 
+        useDefaultActions={false}
+        state={tableState} 
+        actions={tableActions} 
+        columns={viewColumns as any} 
+        model={model}
+        onDeleteStatusChangeCallback={() => getList()} 
+      />
+    </HelmetWrapper>
   );
 };
 

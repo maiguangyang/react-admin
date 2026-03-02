@@ -1,25 +1,25 @@
+import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { Button, Table } from 'antd';
+import { ModalFunc } from 'antd/es/modal/confirm';
+import { ColumnType, TableRowSelection } from 'antd/lib/table/interface';
+import _ from 'lodash';
 import { FC, Key, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate } from 'react-router-dom';
-import { Button, Table } from 'antd';
-import { ColumnType, TableRowSelection } from 'antd/lib/table/interface';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
-import { useGraphql } from '~@/hooks/useGraphql';
-import { useTableListStore } from '~@/hooks/useTableList';
-import {
-  IDeleteTableRowsType,
-  IScrollType,
-  ITableCallback,
-  ITablePaginationPosition,
-  IHelmetWrapperProps,
-  ITableRowItemProps,
-  ITDeleteOrRecoveryVariables,
-  ITablePaginationConfig,
-} from '~@/types/table_service_type';
-import { ModalFunc } from 'antd/es/modal/confirm';
 import { useAntdAction } from '~@/hooks/useAntd';
-import _ from 'lodash';
+import { useGraphql } from '~@/hooks/useGraphql';
+import { ITableActions, ITableState } from '~@/hooks/useTableList';
 import { IBaseListResultType } from '~@/types/base_type';
+import {
+    IDeleteTableRowsType,
+    IHelmetWrapperProps,
+    IScrollType,
+    ITableCallback,
+    ITablePaginationConfig,
+    ITablePaginationPosition,
+    ITableRowItemProps,
+    ITDeleteOrRecoveryVariables,
+} from '~@/types/table_service_type';
 
 // showTotal ...
 function showTotal(total: number): string {
@@ -38,10 +38,9 @@ export function DeleteRowAll<T>(confirm: ModalFunc, { ...agm }: T) {
 }
 
 // 删除
-function TableRowItemDelete(props: ITableRowItemProps) {
-  const { ids } = props;
+function TableRowItemDelete(props: ITableRowItemProps & { model?: string, formTempTable?: any, onDeleteStatusChangeCallback?: any }) {
+  const { ids, model = '', formTempTable, onDeleteStatusChangeCallback } = props;
   const { modal, message } = useAntdAction();
-  const { model, formTempTable, onDeleteStatusChangeCallback } = useTableListStore((store) => [store.model]);
   const [mutation, { data }] = useGraphql<boolean, ITDeleteOrRecoveryVariables>(model).Delete();
 
   useEffect(() => {
@@ -68,10 +67,9 @@ function TableRowItemDelete(props: ITableRowItemProps) {
 }
 
 // 恢复
-function TableRowItemRecovery(props: ITableRowItemProps) {
-  const { ids } = props;
+function TableRowItemRecovery(props: ITableRowItemProps & { model?: string, formTempTable?: any, selectedRowKeys?: Key[], onDeleteStatusChangeCallback?: any }) {
+  const { ids, model = '', formTempTable, selectedRowKeys = [], onDeleteStatusChangeCallback } = props;
   const { modal, message } = useAntdAction();
-  const { model, formTempTable, selectedRowKeys, onDeleteStatusChangeCallback } = useTableListStore((store) => [store.model, store.selectedRowKeys]);
   const [mutation, { data }] = useGraphql<boolean, ITDeleteOrRecoveryVariables>(model).Recovery();
 
   useEffect(() => {
@@ -99,12 +97,28 @@ function TableRowItemRecovery(props: ITableRowItemProps) {
   );
 }
 
+export interface IConfigurableTableProps<TData> extends Omit<IDeleteTableRowsType<TData>, 'type' | 'row'> {
+  state?: ITableState<TData>;
+  actions?: ITableActions;
+  columns?: ColumnType<TData>[];
+  dataSource?: TData[];
+  loading?: boolean;
+  toolbarActions?: (state: ITableState<TData>) => React.ReactNode;
+  useDefaultActions?: boolean;
+  model?: string; // Used by fallback DeleteTableRowsWrapper logic
+  onDeleteStatusChangeCallback?: (ids: string[], formTempTable: IBaseListResultType<TData>) => void;
+}
+
 // rows 数据
-export function DeleteTableRowsWrapper<TData>(props: IDeleteTableRowsType<TData>) {
-  const { type, row } = props;
+export function DeleteTableRowsWrapper<TData>(props: IConfigurableTableProps<TData> & { type?: 'list' | 'item', row?: any }) {
+  const { type = 'list', row, state, useDefaultActions = true, toolbarActions, model = '', onDeleteStatusChangeCallback } = props;
   const { modal, message } = useAntdAction();
   const navigate = useNavigate();
-  const { model, formTempTable, selectedRowKeys, onDeleteStatusChangeCallback } = useTableListStore((store) => [store.model, store.selectedRowKeys]);
+  
+  // Provide fallbacks to empty arrays if state is not passed (for intermediate refactoring steps/backwards compat)
+  const selectedRowKeys = state?.selectedRowKeys || [];
+  const formTempTableData = state?.data || [];
+
   const [mutation, { loading, data }] = useGraphql<boolean, ITDeleteOrRecoveryVariables>(model).Delete();
 
   const ids: string[] = [];
@@ -113,14 +127,17 @@ export function DeleteTableRowsWrapper<TData>(props: IDeleteTableRowsType<TData>
 
   // 排除已删除状态的id
   selectedRowKeys.forEach((key) => {
-    const item = formTempTable.data.find((item) => item.id === key && item.isDelete === 1);
+    const item = formTempTableData.find((item: any) => item.id === key && item.isDelete === 1) as any;
     if (item) ids.push(item.id);
   });
 
   useEffect(() => {
     if (data) {
       message.success('删除成功');
-      if (onDeleteStatusChangeCallback && _.isFunction(onDeleteStatusChangeCallback)) onDeleteStatusChangeCallback(ids, formTempTable);
+      if (onDeleteStatusChangeCallback && _.isFunction(onDeleteStatusChangeCallback)) {
+        // Mocking the structure for backwards compatibility if needed
+        onDeleteStatusChangeCallback(ids, { data: formTempTableData, total: state?.total || 0, current_page: state?.currentPage || 1, per_page: state?.perPage || 10, total_page: 1 });
+      }
     }
   }, [data]);
 
@@ -138,15 +155,25 @@ export function DeleteTableRowsWrapper<TData>(props: IDeleteTableRowsType<TData>
   if (type !== 'list') {
     return (
       <>
-        {row?.isDelete !== 1 ? <TableRowItemRecovery ids={ids} /> : <TableRowItemDelete ids={ids} />}
+        {row?.isDelete !== 1 
+          ? <TableRowItemRecovery ids={ids} model={model} selectedRowKeys={selectedRowKeys} onDeleteStatusChangeCallback={onDeleteStatusChangeCallback} /> 
+          : <TableRowItemDelete ids={ids} model={model} onDeleteStatusChangeCallback={onDeleteStatusChangeCallback} />}
       </>
     );
   }
 
   return (
     <div className="list-head-wapper">
-      <Button type="primary" onClick={() => navigate('add')}>新增</Button>
-      <Button className="margin-lr-10" type="primary" danger onClick={handleDeleteRowAll} disabled={!hasSelected} loading={loading}>批量删除</Button>
+      {useDefaultActions && (
+        <>
+          <Button type="primary" onClick={() => navigate('add')}>新增</Button>
+          <Button className="margin-lr-10" type="primary" danger onClick={handleDeleteRowAll} disabled={!hasSelected} loading={loading}>批量删除</Button>
+        </>
+      )}
+      
+      {/* Inject custom toolbar actions if provided */}
+      {toolbarActions && state && toolbarActions(state)}
+
       <span style={{ marginLeft: 8 }}>
         {hasSelected ? `已选 ${selectedRowKeys.length} 条` : ''}
       </span>
@@ -155,17 +182,19 @@ export function DeleteTableRowsWrapper<TData>(props: IDeleteTableRowsType<TData>
 }
 
 // TableWrapper ...
-export function TableWrapper<TData extends {}>() {
-  const { columns, variables, formTempTable, selectedRowKeys, fetchStatus, setSelectedRowKeys, setFetchStatus } = useTableListStore((store) => [
-    store.columns,
-    store.variables,
-    store.selectedRowKeys,
-    store.fetchStatus,
-  ]);
+export function TableWrapper<TData extends {}>(props: IConfigurableTableProps<TData>) {
+  const { state, actions, columns = [], dataSource, loading } = props;
+
+  // Fallbacks for props vs. state hook extraction
+  const finalDataSource = dataSource || state?.data || [];
+  const finalLoading = loading !== undefined ? loading : (state?.loading || false);
+  const selectedRowKeys = state?.selectedRowKeys || [];
 
   // 选择改变
   const onSelectChange = (value: Key[]) => {
-    setSelectedRowKeys(value);
+    if (actions?.setSelectedRowKeys) {
+      actions.setSelectedRowKeys(value);
+    }
   };
 
   const rowSelection = {
@@ -175,21 +204,30 @@ export function TableWrapper<TData extends {}>() {
 
   // 页数改变
   const onChange = (page: number, pageSize: number) => {
-    variables.currentPage = page;
-    variables.perPage = pageSize;
-    setFetchStatus(!fetchStatus);
+    if (actions?.setPage) {
+      actions.setPage(page, pageSize);
+    }
   };
 
-  const { ...other } = TableConfig<TData>(rowSelection, columns, formTempTable, { onChange });
+  const { ...other } = TableConfig<TData>(rowSelection, columns, { 
+    data: finalDataSource, 
+    total: state?.total || 0,
+    current_page: state?.currentPage || 1,
+    per_page: state?.perPage || 10,
+    total_page: 0
+  }, { onChange });
 
   return (
-    <Table className='table-layer' rowKey="id" {...other} />
+    <div className="table-wrapper-container">
+      <DeleteTableRowsWrapper type="list" {...props} />
+      <Table className='table-layer' rowKey="id" loading={finalLoading} {...other} />
+    </div>
   );
 }
 
 // TableConfig ...
-export function TableConfig<TData>(rowSelection: TableRowSelection<{}>, columns: ColumnType<{}>[], formTempTable: IBaseListResultType<TData>, callback: ITableCallback) {
-  const dataSource: readonly TData[] = formTempTable.data;
+export function TableConfig<TData>(rowSelection: TableRowSelection<any>, columns: ColumnType<any>[], baseData: IBaseListResultType<TData>, callback: ITableCallback) {
+  const dataSource: readonly TData[] = baseData.data;
   const position: ITablePaginationPosition[] = ['bottomCenter'];
   const scroll: IScrollType = { scrollToFirstRowOnChange: true, y: 550 };
 
@@ -199,7 +237,9 @@ export function TableConfig<TData>(rowSelection: TableRowSelection<{}>, columns:
     pageSizeOptions: [10, 20, 50, 100],
     showSizeChanger: true,
     showQuickJumper: true,
-    total: formTempTable.total,
+    total: baseData.total,
+    current: baseData.current_page,
+    pageSize: baseData.per_page,
     onChange: callback.onChange,
   };
 
